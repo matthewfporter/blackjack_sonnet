@@ -12,14 +12,17 @@ Base URL: `http://localhost:8082/api/game`. Allowed origin: `http://localhost:42
 | `POST /start` | optional `{ "bet": 1..1000 }` | `GameState` |
 | `POST /hit` | none | `GameState` |
 | `POST /stand` | none | `GameState` |
+| `POST /split` | none | `GameState` |
 | `GET /history` | none | `GameRecord[]`, newest first |
 
-Errors are problem details: 400 for a bad bet, 409 for an invalid move. The frontend matches the 409 `detail` "A hand is already in progress".
+Errors are problem details: 400 for a bad bet, 409 for an invalid move. The frontend matches the 409 `detail` values "A hand is already in progress" and "This hand cannot be split".
+
+`GameState` is `{ hands, activeHand, canSplit, dealerHand, dealerScore, finished, scoreDelta, balance }`. Each of `hands` is `{ cards, score, bet, outcome, scoreDelta }`. `activeHand` is null once finished; `outcome` and both `scoreDelta` fields are null until then.
 
 ## Where each side lives
 | Contract | Backend (`backend/src/main/java/com/example/blackjack/`) | Frontend (`frontend/src/app/`) |
 |---|---|---|
-| Game state | `web/GameState.java` | `GameState` in `game.service.ts` |
+| Game state | `web/GameState.java` | `GameState`, `PlayerHand` in `game.service.ts` |
 | History | `history/GameRecord.java` getters | `GameRecord` in `game.service.ts` |
 | Outcome | `game/Outcome.java` | `Outcome` in `game.service.ts`, `@switch` in `app.html`, `data-outcome` styles |
 | Card codes | `game/Card.java`, `Rank.java`, `Suit.java` | `playing-card.ts` |

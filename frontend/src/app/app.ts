@@ -42,6 +42,10 @@ export class App {
     this.play(this.api.stand());
   }
 
+  protected split() {
+    this.play(this.api.split());
+  }
+
   private play(request: Observable<GameState>) {
     this.busy.set(true);
     this.error.set('');
@@ -64,6 +68,12 @@ export class App {
   private handleError(response: HttpErrorResponse) {
     if (response.status !== 409) {
       this.error.set('The game server request failed. Check that the backend is running.');
+      return;
+    }
+    if (response.error?.detail === 'This hand cannot be split') {
+      // The hand is still live, so keep it on the table.
+      this.game.update((state) => state && { ...state, canSplit: false });
+      this.error.set('This hand cannot be split. Choose Hit or Stand.');
       return;
     }
     // The server and page disagree, e.g. after a reload or a backend restart.
