@@ -1,0 +1,69 @@
+<main>
+  <section class="table" aria-label="Blackjack table">
+    <h1>Blackjack</h1>
+
+    <h2>Dealer @if (game(); as g) { <span class="score">{{ g.dealerScore }}</span> }</h2>
+    <div class="hand">
+      @for (card of game()?.dealerHand; track $index) {
+        <app-playing-card [code]="card" />
+      }
+      @if (game() && !game()!.finished) {
+        <app-playing-card />
+      }
+    </div>
+
+    <p class="result" aria-live="polite">
+      @if (game(); as g) {
+        @switch (g.outcome) {
+          @case ('BLACKJACK') { Blackjack! +{{ g.scoreDelta }} }
+          @case ('WIN') { You win. +{{ g.scoreDelta }} }
+          @case ('LOSS') { Dealer wins. {{ g.scoreDelta }} }
+          @case ('PUSH') { Push. }
+          @default { Bet {{ g.bet }}. Hit or stand? }
+        }
+      } @else {
+        Press New Hand to deal.
+      }
+    </p>
+
+    <h2>You @if (game(); as g) { <span class="score">{{ g.playerScore }}</span> }</h2>
+    <div class="hand">
+      @for (card of game()?.playerHand; track $index) {
+        <app-playing-card [code]="card" />
+      }
+    </div>
+
+    <div class="actions">
+      <button type="button" (click)="hit()" [disabled]="busy() || !inProgress()">Hit</button>
+      <button type="button" (click)="stand()" [disabled]="busy() || !inProgress()">Stand</button>
+      <button type="button" (click)="newHand()" [disabled]="busy() || inProgress()">New Hand</button>
+    </div>
+
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+  </section>
+
+  <aside aria-label="Score history">
+    <h2>Score History</h2>
+    <p class="balance">Balance <strong>{{ balance() }}</strong></p>
+    @if (historyError()) {
+      <p role="alert">{{ historyError() }}</p>
+    }
+    <ul>
+      @for (record of history(); track record.id) {
+        <li>
+          <span class="outcome" [attr.data-outcome]="record.outcome">{{ record.outcome }}</span>
+          <span>{{ record.scoreDelta > 0 ? '+' : '' }}{{ record.scoreDelta }}</span>
+          <span>= {{ record.runningBalance }}</span>
+          <small>
+            You {{ record.playerHand }} · Dealer {{ record.dealerHand }} ·
+            {{ record.playedAt | date: 'short' }}
+          </small>
+        </li>
+      } @empty {
+        <li>No completed hands yet.</li>
+      }
+    </ul>
+  </aside>
+</main>

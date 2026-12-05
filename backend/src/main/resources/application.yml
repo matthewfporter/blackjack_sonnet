@@ -1,0 +1,16 @@
+server:
+  port: 8082
+spring:
+  mvc:
+    problemdetails:
+      enabled: true
+  application:
+    name: blackjack
+  datasource:
+    url: jdbc:postgresql://localhost:5432/blackjack_sonnet
+    username: blackjack_admin
+    password: postgres
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
