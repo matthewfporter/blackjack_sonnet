@@ -14,28 +14,60 @@
 
     <p class="result" aria-live="polite">
       @if (game(); as g) {
-        @switch (g.outcome) {
-          @case ('BLACKJACK') { Blackjack! +{{ g.scoreDelta }} }
-          @case ('WIN') { You win. +{{ g.scoreDelta }} }
-          @case ('LOSS') { Dealer wins. {{ g.scoreDelta }} }
-          @case ('PUSH') { Push. }
-          @default { Bet {{ g.bet }}. Hit or stand? }
+        @if (!g.finished) {
+          @if (g.hands.length > 1) {
+            Playing hand {{ g.activeHand! + 1 }}. Hit or stand?
+          } @else {
+            Bet {{ g.hands[0].bet }}. Hit or stand?
+          }
+        } @else if (g.hands.length > 1) {
+          Round over. Total {{ g.scoreDelta! > 0 ? '+' : '' }}{{ g.scoreDelta }}
+        } @else {
+          @switch (g.hands[0].outcome) {
+            @case ('BLACKJACK') { Blackjack! +{{ g.scoreDelta }} }
+            @case ('WIN') { You win. +{{ g.scoreDelta }} }
+            @case ('LOSS') { Dealer wins. {{ g.scoreDelta }} }
+            @case ('PUSH') { Push. }
+          }
         }
       } @else {
         Press New Hand to deal.
       }
     </p>
 
-    <h2>You @if (game(); as g) { <span class="score">{{ g.playerScore }}</span> }</h2>
-    <div class="hand">
-      @for (card of game()?.playerHand; track $index) {
-        <app-playing-card [code]="card" />
+    <div class="player-hands">
+      @for (hand of game()?.hands; track $index) {
+        <div class="player-hand" [class.active]="game()!.hands.length > 1 && game()!.activeHand === $index">
+          <h2>
+            {{ game()!.hands.length > 1 ? 'Hand ' + ($index + 1) : 'You' }}
+            <span class="score">{{ hand.score }}</span>
+          </h2>
+          <div class="hand">
+            @for (card of hand.cards; track $index) {
+              <app-playing-card [code]="card" />
+            }
+          </div>
+          @if (game()!.hands.length > 1) {
+            <p>
+              Bet {{ hand.bet }}
+              @if (hand.outcome) {
+                · {{ hand.outcome }} {{ hand.scoreDelta! > 0 ? '+' : '' }}{{ hand.scoreDelta }}
+              }
+            </p>
+          }
+        </div>
+      } @empty {
+        <div class="player-hand">
+          <h2>You</h2>
+          <div class="hand"></div>
+        </div>
       }
     </div>
 
     <div class="actions">
       <button type="button" (click)="hit()" [disabled]="busy() || !inProgress()">Hit</button>
       <button type="button" (click)="stand()" [disabled]="busy() || !inProgress()">Stand</button>
+      <button type="button" (click)="split()" [disabled]="busy() || !game()?.canSplit">Split</button>
       <button type="button" (click)="newHand()" [disabled]="busy() || inProgress()">New Hand</button>
     </div>
 

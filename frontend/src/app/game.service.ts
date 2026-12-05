@@ -5,14 +5,21 @@ const API = 'http://localhost:8082/api/game';
 
 export type Outcome = 'WIN' | 'LOSS' | 'PUSH' | 'BLACKJACK';
 
+export interface PlayerHand {
+  cards: string[];
+  score: number;
+  bet: number;
+  outcome: Outcome | null;
+  scoreDelta: number | null;
+}
+
 export interface GameState {
-  playerHand: string[];
-  playerScore: number;
+  hands: PlayerHand[];
+  activeHand: number | null;
+  canSplit: boolean;
   dealerHand: string[];
   dealerScore: number;
   finished: boolean;
-  outcome: Outcome | null;
-  bet: number;
   scoreDelta: number | null;
   balance: number;
 }
@@ -42,6 +49,10 @@ export class GameService {
 
   stand() {
     return this.http.post<GameState>(`${API}/stand`, null);
+  }
+
+  split() {
+    return this.http.post<GameState>(`${API}/split`, null);
   }
 
   history() {

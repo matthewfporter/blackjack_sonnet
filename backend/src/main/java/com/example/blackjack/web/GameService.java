@@ -2,6 +2,7 @@ package com.example.blackjack.web;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -12,6 +13,7 @@ import com.example.blackjack.game.Outcome;
 import com.example.blackjack.game.Round;
 import com.example.blackjack.history.GameRecord;
 import com.example.blackjack.history.GameRecordRepository;
+import com.example.blackjack.web.GameState.PlayerHand;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -58,6 +60,15 @@ public class GameService {
         return settle();
     }
 
+    public synchronized GameState split() {
+        Round current = activeRound();
+        if (!current.canSplit()) {
+            throw conflict("This hand cannot be split");
+        }
+        current.split();
+        return settle();
+    }
+
     public List<GameRecord> history() {
         return records.findAllByOrderByIdDesc();
     }
@@ -72,28 +83,41 @@ public class GameService {
         return round;
     }
 
-    /** Records the hand if it has just finished, and describes the current state. */
+    /** Records the round if it has just finished, and describes the current state. */
     private GameState settle() {
         BigDecimal balance = records.findTopByOrderByIdDesc()
                 .map(GameRecord::getRunningBalance)
                 .orElse(BigDecimal.ZERO);
-        Hand player = round.player();
         Hand dealer = round.dealer();
         if (!round.isOver()) {
             Card upCard = dealer.cards().getFirst();
             Hand visible = new Hand();
             visible.add(upCard);
-            return new GameState(codes(player), player.score(), List.of(upCard.code()), visible.score(),
-                    false, null, bet, null, balance);
+            List<PlayerHand> hands = round.hands().stream()
+                    .map(h -> new PlayerHand(codes(h), h.score(), bet, null, null))
+                    .toList();
+            return new GameState(hands, round.activeIndex(), round.canSplit(), List.of(upCard.code()),
+                    visible.score(), false, null, balance);
         }
-        BigDecimal delta = delta(round.outcome(), bet);
-        balance = balance.add(delta);
+        // One record per player hand, each carrying the running balance forward.
+        List<PlayerHand> hands = new ArrayList<>();
+        List<GameRecord> finished = new ArrayList<>();
+        BigDecimal total = BigDecimal.ZERO;
+        Instant now = Instant.now();
+        for (int i = 0; i < round.hands().size(); i++) {
+            Hand player = round.hands().get(i);
+            Outcome outcome = round.outcomes().get(i);
+            BigDecimal delta = delta(outcome, bet);
+            total = total.add(delta);
+            balance = balance.add(delta);
+            hands.add(new PlayerHand(codes(player), player.score(), bet, outcome, delta));
+            finished.add(new GameRecord(String.join(",", codes(player)), String.join(",", codes(dealer)),
+                    outcome, bet, delta, balance, now));
+        }
         unsaved = true;
-        records.save(new GameRecord(String.join(",", codes(player)), String.join(",", codes(dealer)),
-                round.outcome(), bet, delta, balance, Instant.now()));
+        records.saveAll(finished); // one transaction, so a split is never half recorded
         unsaved = false;
-        return new GameState(codes(player), player.score(), codes(dealer), dealer.score(),
-                true, round.outcome(), bet, delta, balance);
+        return new GameState(hands, null, false, codes(dealer), dealer.score(), true, total, balance);
     }
 
     private static BigDecimal delta(Outcome outcome, int bet) {

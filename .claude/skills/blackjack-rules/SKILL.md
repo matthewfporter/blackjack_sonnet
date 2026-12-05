@@ -17,13 +17,18 @@ These describe current behavior. Change one only when the task asks, and update 
 - The dealer hits on 16 or less and stands on every 17, including soft 17.
 - Outcomes and balance change: `BLACKJACK` +1.5 x bet, `WIN` +bet, `LOSS` -bet, `PUSH` 0.
 - Bets are 1 to 1000, default 10. The balance starts at 0 and may go negative.
-- No split, double down, insurance or surrender.
+- Split: only the first two cards, of equal value (10, J, Q and K all match each other, e.g. K+Q), once per round. The second hand carries the same bet.
+- On a split each hand gets its second card at once, then the hands are played in order. A hand on 21 stands automatically.
+- Split Aces get one card each and stand. 21 after a split is not a `BLACKJACK`.
+- The dealer plays after all player hands, and draws nothing if they all bust.
+- Each player hand has its own outcome and its own history record.
+- No double down, insurance or surrender.
 
 ## Checklist
 - [ ] Logic is in `backend/` only (`game/` for rules, `web/GameService` for payouts and state). None in `frontend/`.
 - [ ] `game/` has no web or persistence dependencies.
 - [ ] The dealer's hole card and full score stay hidden until the hand is over.
-- [ ] A finished hand is recorded exactly once; play methods stay `synchronized`.
+- [ ] A finished round records each player hand exactly once, in one `saveAll`; play methods stay `synchronized`.
 - [ ] Invalid moves still return 409.
 - [ ] Money uses `BigDecimal`.
 - [ ] Tests cover the change with fixed deals from the `Cards` helper (`HandTests`, `RoundTests`, `GameControllerTests`).

@@ -39,6 +39,11 @@ public class GameController {
         return game.stand();
     }
 
+    @PostMapping("/split")
+    public GameState split() {
+        return game.split();
+    }
+
     @GetMapping("/history")
     public List<GameRecord> history() {
         return game.history();
